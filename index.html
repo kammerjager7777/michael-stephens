@@ -2,89 +2,135 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Michael Stephens</title>
   <meta name="description" content="Michael Stephens, class of 2029. Goalkeeper at IMG Academy. Intended major, aerospace engineering.">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070b11">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e0a15a' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23e0a15a'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <div class="sky" aria-hidden="true"></div>
-  <div class="limb" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <p class="spine">Personal log</p>
+  <a class="skip" href="#engineer">Skip to content</a>
 
-  <div class="intro" aria-hidden="true">
-    <p class="intro-word">Footballer</p>
-  </div>
+  <header class="hero" id="top">
+    <div class="hero-art" aria-hidden="true"><canvas id="orbit"></canvas></div>
+    <div class="hero-fade" aria-hidden="true"></div>
+    <div class="bar rv" style="--d:0ms">
+      <span class="wordmark"><span class="wm-full">M. Stephens</span><span class="wm-short" aria-hidden="true">M.S.</span></span>
+    </div>
+    <nav class="pill rv" style="--d:0ms" aria-label="Sections">
+      <a href="#engineer"><b>01</b>Engineer</a><a href="#athletics"><b>02</b>Athletics</a>
+    </nav>
+    <div class="col">
+      <p class="eyebrow rv" style="--d:80ms">Class of 2029 · Malaysian · British</p>
+      <h1 class="rv" style="--d:135ms">Michael<br>Stephens</h1>
+      <p class="role rv" style="--d:190ms">Goalkeeper and aspiring aerospace engineer.</p>
+    </div>
+    <div class="scroll-rule"><span class="label">Scroll</span></div>
+  </header>
 
-  <main class="page">
-    <header class="hero">
-      <h1>Michael Stephens</h1>
-      <p class="who">Class of 2029 · Malaysian · British</p>
-    </header>
+  <main>
+    <section class="section" id="engineer" aria-labelledby="engineer-title">
+      <div class="sec-top rv" data-reveal>
+        <div class="sec-head"><span class="sec-num">01</span></div>
+        <h2 id="engineer-title">Engineer</h2>
+      </div>
+      <p class="lead rv" data-reveal>Intended major, aerospace engineering. Wants a strong university and a path toward astronaut work, particularly SpaceX.</p>
 
-    <section class="chapter reveal" id="engineer" aria-labelledby="engineer-title">
-      <h2 id="engineer-title">Engineer</h2>
-      <p class="lead">Intended major, aerospace engineering. Wants a strong university and a path toward astronaut work, particularly SpaceX.</p>
-
-      <div class="schools">
-        <p>The Alice Smith School, June 2014–June 2025, Kuala Lumpur.</p>
-        <p>International School of Kuala Lumpur, grade 9, June 2025–June 2026.</p>
-        <div class="school">
-          <p>IMG Academy, grade 10, June 2026–present.</p>
-          <ul class="courses">
-            <li>AP Pre-Calculus</li>
-            <li>AP World History</li>
-            <li>Honors Chemistry</li>
-            <li>Honors Biology</li>
-            <li>Honors World Literature</li>
-            <li>Honors Spanish 2</li>
-          </ul>
+      <div class="schools rv" data-reveal>
+        <div class="ruler" aria-hidden="true" style="--n:150">
+          <span class="base"></span>
+          <span class="seg seg-1"></span><span class="seg seg-2"></span><span class="seg seg-3"></span>
+          <span class="minor" style="--m:12"></span><span class="minor" style="--m:24"></span><span class="minor" style="--m:36"></span><span class="minor" style="--m:48"></span><span class="minor" style="--m:60"></span><span class="minor" style="--m:72"></span><span class="minor" style="--m:84"></span><span class="minor" style="--m:96"></span><span class="minor" style="--m:108"></span><span class="minor" style="--m:120"></span>
+          <span class="major major-1" style="--m:0"><i>01</i></span><span class="major major-2" style="--m:132"><i>02</i></span><span class="major major-3" style="--m:144"><i>03</i></span>
+          <span class="cap"></span>
         </div>
+        <!-- Phone rail: the ticks on the vertical rail are decorative and not to scale. -->
+        <ol class="eras">
+          <li class="era era-1">
+            <span class="rail" aria-hidden="true"><span class="t1"></span><span class="t2"></span></span>
+            <p class="years">June 2014 – June 2025</p>
+            <h3 class="era-name">The Alice Smith School</h3>
+            <p class="meta">Kuala Lumpur</p>
+          </li>
+          <li class="era era-2">
+            <span class="rail" aria-hidden="true"><span class="t1"></span><span class="t2"></span></span>
+            <p class="years">June 2025 – June 2026</p>
+            <h3 class="era-name">International School of Kuala Lumpur</h3>
+            <p class="meta">Grade 9</p>
+          </li>
+          <li class="era era-3 now">
+            <span class="rail" aria-hidden="true"><span class="t1"></span><span class="t2"></span></span>
+            <p class="years">June 2026 – present</p>
+            <h3 class="era-name">IMG Academy</h3>
+            <p class="meta">Grade 10</p>
+            <ul class="courses" aria-label="IMG Academy courses">
+              <li>AP Pre-Calculus</li>
+              <li>AP World History</li>
+              <li>Honors Chemistry</li>
+              <li>Honors Biology</li>
+              <li>Honors World Literature</li>
+              <li>Honors Spanish 2</li>
+            </ul>
+          </li>
+        </ol>
       </div>
 
-      <article class="project">
-        <figure class="stage">
-          <span class="tick tick-tl" aria-hidden="true"></span>
-          <span class="tick tick-tr" aria-hidden="true"></span>
-          <span class="tick tick-bl" aria-hidden="true"></span>
-          <span class="tick tick-br" aria-hidden="true"></span>
-          <canvas id="stage-star" aria-hidden="true"></canvas>
-          <figcaption>Fig. 01</figcaption>
-        </figure>
-        <div class="project-copy">
-          <p class="project-index">01</p>
-          <h3>Star Trek Adventure</h3>
-          <p class="blurb">AI gamemaster text adventure. TypeScript, LCARS bridge.</p>
-          <p class="links">
-            <a href="https://github.com/kammerjager7777/StarTrek-Adventure" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a>
-            <a href="https://sta-bridge-ledmkjy2mq-uc.a.run.app/access.html" target="_blank" rel="noopener noreferrer">Live app <span aria-hidden="true">↗</span></a>
-          </p>
-          <p class="fine">The live app opens behind a Google sign-in gate.</p>
-        </div>
-      </article>
+      <div class="cards">
+        <article class="card rv" data-reveal>
+          <div class="media" data-clip="assets/media/ocean-loop">
+            <img class="poster" data-asset-todo="echo" data-src="assets/media/ocean-poster.webp" alt="" width="1248" height="780">
+            <video class="clip" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            <span class="pending" aria-hidden="true">Preview pending</span>
+            <span class="tag">WebGL2</span>
+          </div>
+          <div class="card-body">
+            <p class="card-num">01</p>
+            <h3>Ocean Simulator</h3>
+            <p class="blurb">A real-time ocean in the browser (WebGL2).</p>
+            <p class="card-links">
+              <a href="https://github.com/kammerjager7777/ocean-simulator" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a>
+              <a href="https://kammerjager7777.github.io/ocean-simulator/" target="_blank" rel="noopener noreferrer">Live app <span aria-hidden="true">↗</span></a>
+            </p>
+          </div>
+        </article>
+        <article class="card rv" data-reveal>
+          <div class="media" data-clip="assets/media/startrek-loop">
+            <img class="poster" data-asset-todo="echo" data-src="assets/media/startrek-poster.webp" alt="" width="1248" height="780">
+            <video class="clip" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            <span class="pending" aria-hidden="true">Preview pending</span>
+            <span class="tag">TypeScript · LCARS</span>
+          </div>
+          <div class="card-body">
+            <p class="card-num">02</p>
+            <h3>Star Trek Adventure</h3>
+            <p class="blurb">AI gamemaster text adventure. TypeScript, LCARS bridge.</p>
+            <p class="card-links">
+              <a href="https://github.com/kammerjager7777/StarTrek-Adventure" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a>
+              <a href="https://sta-bridge-ledmkjy2mq-uc.a.run.app/access.html" target="_blank" rel="noopener noreferrer">Live app <span aria-hidden="true">↗</span></a>
+            </p>
+            <p class="fine">The live app opens behind a Google sign-in gate.</p>
+          </div>
+        </article>
+      </div>
 
-      <ol class="quiet">
-        <li tabindex="0">
-          <span class="quiet-head"><span class="num">01</span><span class="quiet-name">Star Trek Adventure</span></span>
-          <span class="quiet-line">AI gamemaster text adventure. TypeScript, LCARS bridge.</span>
-        </li>
-        <li tabindex="0">
-          <span class="quiet-head"><span class="num">02</span><span class="quiet-name">Next project</span></span>
-          <span class="quiet-line">Open slot. Nothing built for this space yet.</span>
-        </li>
-      </ol>
+      <div class="next rv" data-reveal>
+        <span class="card-num">03</span>
+        <span class="next-name">Next project</span>
+        <span class="next-line">Open slot. Nothing built for this space yet.</span>
+      </div>
     </section>
 
-    <section class="chapter reveal" id="athletics" aria-labelledby="athletics-title">
-      <h2 id="athletics-title">Athletics</h2>
-      <p class="role-line">Goalkeeper</p>
-      <ul class="facts">
+    <section class="section" id="athletics" aria-labelledby="athletics-title">
+      <div class="sec-top rv" data-reveal>
+        <div class="sec-head"><span class="sec-num">02</span></div>
+        <h2 id="athletics-title">Athletics</h2>
+      </div>
+      <p class="position rv" data-reveal>Goalkeeper</p>
+      <ul class="facts rv" data-reveal>
         <li>Height 5'11"</li>
         <li>Weight 165 lb</li>
         <li>Dominant foot right</li>
@@ -93,31 +139,20 @@
         <li>Destiny FDC, January 2020–June 2026</li>
         <li>Malaysia Youth League</li>
       </ul>
-      <div class="film">
-        <iframe
-          src="https://www.youtube-nocookie.com/embed/WSspxIGDKes"
-          title="Michael Stephens | Highlights 2025-26"
-          allowfullscreen
-        ></iframe>
+      <div class="film rv" data-reveal>
+        <iframe src="https://www.youtube-nocookie.com/embed/WSspxIGDKes" title="Michael Stephens | Highlights 2025-26" loading="lazy" allowfullscreen></iframe>
       </div>
-      <p class="links">
-        <a class="video-link" href="https://www.youtube.com/watch?v=WSspxIGDKes">Michael Stephens | Highlights 2025-26</a>
+      <p class="film-link rv" data-reveal>
+        <a class="link-mono" href="https://www.youtube.com/watch?v=WSspxIGDKes" target="_blank" rel="noopener noreferrer">Michael Stephens | Highlights 2025-26 <span aria-hidden="true">↗</span></a>
       </p>
     </section>
-
-    <footer class="colophon reveal">
-      <span>Michael Stephens</span>
-      <span>One page</span>
-    </footer>
   </main>
 
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-    }
-  }
-  </script>
+  <footer class="colophon">
+    <span>Michael Stephens</span>
+    <span>One page</span>
+  </footer>
+
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

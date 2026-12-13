@@ -1,323 +1,281 @@
-import * as THREE from "three";
+// Michael Stephens: phase 1. Orbit-ring light (plain WebGL 1), staggered reveal,
+// schools ruler, project-card clips, nav state. No libraries.
+const doc = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phoneMQ = matchMedia('(max-width: 640px)');
+const STAGGER = [0, 80, 135, 190, 245, 300];
 
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function metal(color, roughness, metalness) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness,
-  });
-}
-
-function glow(color, intensity) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    emissive: color,
-    emissiveIntensity: intensity,
-    roughness: 0.42,
-    metalness: 0.15,
-  });
-}
-
-function addLights(scene, warm) {
-  scene.add(new THREE.HemisphereLight(0xf4ecdf, 0x14161a, 0.55));
-  const key = new THREE.DirectionalLight(warm, 2.35);
-  key.position.set(3.2, 4.2, 2.4);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0x9eb0b8, 0.55);
-  fill.position.set(-3.4, 0.6, -2.2);
-  scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xf0d2a4, 0.85);
-  rim.position.set(-1.5, 2.2, -4);
-  scene.add(rim);
-}
-
-function softShadow() {
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
-  const g = c.getContext("2d");
-  const grad = g.createRadialGradient(64, 64, 8, 64, 64, 62);
-  grad.addColorStop(0, "rgba(0,0,0,0.55)");
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.6, 2.6),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = -0.95;
-  return mesh;
-}
-
-function strut(from, to, radius, material) {
-  const start = new THREE.Vector3(from[0], from[1], from[2]);
-  const end = new THREE.Vector3(to[0], to[1], to[2]);
-  const dir = new THREE.Vector3().subVectors(end, start);
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, Math.max(dir.length(), 0.001), 8),
-    material
-  );
-  mesh.position.copy(start).add(end).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  return mesh;
-}
-
-function buildShip(parent) {
-  const hull = metal(0x8a8176, 0.36, 0.78);
-  const plate = metal(0x2f2c29, 0.48, 0.7);
-  const lamp = glow(0xe8b56a, 0.95);
-  const ship = new THREE.Group();
-
-  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 64), hull);
-  saucer.position.set(0, 0.06, 0.42);
-  ship.add(saucer);
-
-  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.46, 0.014, 64), plate);
-  lip.position.set(0, 0.03, 0.42);
-  ship.add(lip);
-
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), plate);
-  dome.scale.y = 0.5;
-  dome.position.set(0, 0.1, 0.46);
-  ship.add(dome);
-
-  const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, 0.024, 16), plate);
-  bridge.position.set(0, 0.13, 0.5);
-  ship.add(bridge);
-
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.78, 8, 16), hull);
-  body.rotation.x = Math.PI / 2;
-  body.position.set(0, -0.08, -0.28);
-  ship.add(body);
-
-  ship.add(strut([0, 0.02, 0.12], [0, -0.06, -0.02], 0.04, plate));
-
-  const deflector = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), lamp);
-  deflector.scale.set(1.15, 0.8, 0.42);
-  deflector.position.set(0, -0.08, 0.18);
-  ship.add(deflector);
-
-  function nacelle(x) {
-    const group = new THREE.Group();
-    const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 1.05, 6, 16), hull);
-    tube.rotation.x = Math.PI / 2;
-    group.add(tube);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 12), lamp);
-    cap.scale.z = 0.58;
-    cap.position.z = 0.58;
-    group.add(cap);
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), plate);
-    tail.scale.z = 0.6;
-    tail.position.z = -0.58;
-    group.add(tail);
-    group.position.set(x, -0.02, -0.22);
-    return group;
+/* Reveal (section 8): one observer; each batch staggers in DOM order.
+   A rAF-throttled scroll check also reveals any group a fast scroll or jump skipped past. */
+function setupReveal() {
+  const hero = [...document.querySelectorAll('.hero .rv')];
+  const groups = [...document.querySelectorAll('[data-reveal]')];
+  if (reduced || !('IntersectionObserver' in window)) {
+    for (const el of [...hero, ...groups]) el.classList.add('in');
+    return;
   }
-  ship.add(nacelle(-0.78));
-  ship.add(nacelle(0.78));
-  ship.add(strut([-0.32, 0.02, 0.15], [-0.78, -0.02, 0.05], 0.026, plate));
-  ship.add(strut([0.32, 0.02, 0.15], [0.78, -0.02, 0.05], 0.026, plate));
-
-  const windows = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 6, 6), lamp, 22);
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < 22; i += 1) {
-    const a = (i / 22) * Math.PI * 2;
-    dummy.position.set(Math.cos(a) * 0.44, 0.09, Math.sin(a) * 0.44 + 0.42);
-    dummy.scale.setScalar(i % 4 === 0 ? 1.1 : 0.65);
-    dummy.updateMatrix();
-    windows.setMatrixAt(i, dummy.matrix);
-  }
-  windows.instanceMatrix.needsUpdate = true;
-  ship.add(windows);
-
-  const posed = new THREE.Group();
-  const box = new THREE.Box3().setFromObject(ship);
-  ship.position.sub(box.getCenter(new THREE.Vector3()));
-  posed.add(ship);
-  posed.rotation.x = 0.35;
-  const wrapper = new THREE.Group();
-  wrapper.add(posed);
-  parent.add(wrapper);
-  return wrapper;
-}
-
-function buildEmpty(parent) {
-  const bone = metal(0xc6baa8, 0.34, 0.6);
-  const dim = metal(0x7d766c, 0.46, 0.48);
-  const rig = new THREE.Group();
-
-  // Two concentric broken rings, same gap, so the slot reads as empty.
-  const outer = new THREE.Mesh(
-    new THREE.TorusGeometry(0.98, 0.02, 18, 180, Math.PI * 1.62),
-    bone
-  );
-  const inner = new THREE.Mesh(
-    new THREE.TorusGeometry(0.64, 0.012, 14, 140, Math.PI * 1.62),
-    dim
-  );
-  outer.rotation.z = -0.55;
-  inner.rotation.z = -0.55;
-  rig.add(outer);
-  rig.add(inner);
-
-  rig.scale.setScalar(0.78);
-  parent.add(rig);
-  return rig;
-}
-
-function mount(canvas, configure) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    powerPreference: "high-performance",
-  });
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const ratioCap = window.innerWidth < 800 ? 1.5 : 2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
-  const root = new THREE.Group();
-  scene.add(root);
-
-  const state = configure(root, scene, camera);
-  let onScreen = true;
-  let frameId = 0;
-
-  function resize() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-  }
-
-  function draw(dt, t) {
-    state.tick?.(dt, t);
-    renderer.render(scene, camera);
-  }
-
-  const clock = new THREE.Clock();
-  function loop() {
-    frameId = requestAnimationFrame(loop);
-    if (document.hidden || !onScreen) {
-      clock.getDelta();
-      return;
-    }
-    const dt = Math.min(clock.getDelta(), 0.05);
-    draw(dt, clock.elapsedTime);
-  }
-
-  const resizeObserver = new ResizeObserver(() => {
-    resize();
-    if (reducedMotion) draw(0, 0);
-  });
-  resizeObserver.observe(canvas);
-
-  const intersectionObserver = new IntersectionObserver(
-    ([entry]) => {
-      onScreen = entry.isIntersecting;
-    },
-    { threshold: 0.05 }
-  );
-  intersectionObserver.observe(canvas);
-
-  resize();
-  draw(0, 0);
-  if (!reducedMotion) loop();
-
-  return () => {
-    cancelAnimationFrame(frameId);
-    resizeObserver.disconnect();
-    intersectionObserver.disconnect();
-    renderer.dispose();
+  for (const el of hero) el.classList.add('in');
+  const pending = new Set(groups);
+  const reveal = (els) => {
+    els.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    els.forEach((el, i) => {
+      if (!pending.delete(el)) return;
+      io.unobserve(el);
+      el.style.setProperty('--d', STAGGER[Math.min(i, STAGGER.length - 1)] + 'ms');
+      el.style.willChange = 'opacity, transform';
+      el.addEventListener('animationend', () => { el.style.willChange = ''; }, { once: true });
+      el.classList.add('in');
+    });
   };
+  const io = new IntersectionObserver((entries) => {
+    reveal(entries.filter((e) => e.isIntersecting).map((e) => e.target));
+  }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
+  for (const el of groups) io.observe(el);
+  let queued = false;
+  addEventListener('scroll', () => {
+    if (queued || !pending.size) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const line = innerHeight * 0.88;
+      reveal([...pending].filter((el) => el.getBoundingClientRect().top < line));
+    });
+  }, { passive: true });
 }
 
-function start() {
-  const star = document.getElementById("stage-star");
-  const next = document.getElementById("stage-next");
-  if (!star) return;
+/* Schools ruler (section 9): months since June 2014, floor 150 (Dec 2026). */
+function setupRuler() {
+  const ruler = document.querySelector('.ruler');
+  if (!ruler) return;
+  const now = new Date();
+  const months = (now.getFullYear() - 2014) * 12 + (now.getMonth() - 5);
+  ruler.style.setProperty('--n', String(Math.max(150, months)));
+}
 
-  mount(star, (root, scene, camera) => {
-    addLights(scene, 0xfff1dc);
-    scene.add(softShadow());
-    const ship = buildShip(root);
-    camera.position.set(2.05, 1.05, 2.45);
-    camera.lookAt(0, 0, 0);
-    ship.rotation.y = 1.25;
-    return {
-      tick(dt, t) {
-        ship.rotation.y += dt * 0.16;
-        ship.position.y = Math.sin(t * 0.6) * 0.03;
-      },
+/* Nav pill state (section 11). */
+function setupNav() {
+  const links = [...document.querySelectorAll('.pill a')];
+  if (!('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const seen = new Map();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+    let current = null;
+    for (const id of byId.keys()) if (seen.get(id)) current = id;
+    for (const [id, a] of byId) {
+      if (id === current) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  for (const id of byId.keys()) { const s = document.getElementById(id); if (s) io.observe(s); }
+}
+
+/* Project cards (section 10.2): a clip loads only on first hover or focus with a fine pointer. */
+function setupCards() {
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  let active = null;
+  for (const card of document.querySelectorAll('.card')) {
+    const media = card.querySelector('.media');
+    const poster = media.querySelector('.poster');
+    const video = media.querySelector('.clip');
+    if (poster.hasAttribute('src')) media.classList.add('has-poster');
+    const pending = poster.hasAttribute('data-asset-todo');
+    if (pending || !fine || reduced || saveData || !media.dataset.clip) continue;
+    let loaded = false;
+    let resetTimer = 0;
+    const start = () => {
+      clearTimeout(resetTimer);
+      if (active && active !== video) stopVideo(active);
+      active = video;
+      if (!loaded) {
+        loaded = true;
+        for (const [ext, type] of [['webm', 'video/webm'], ['mp4', 'video/mp4']]) {
+          const s = document.createElement('source');
+          s.src = media.dataset.clip + '.' + ext;
+          s.type = type;
+          video.append(s);
+        }
+        video.load();
+      }
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
     };
-  });
-
-  if (!next) return;
-
-  mount(next, (root, scene, camera) => {
-    addLights(scene, 0xf0e4d2);
-    const rig = buildEmpty(root);
-    camera.position.set(0.35, 0.35, 3.15);
-    camera.lookAt(0, -0.05, 0);
-    rig.rotation.y = 0.55;
-    return {
-      tick(dt, t) {
-        rig.rotation.y += dt * 0.16;
-      },
+    const stopVideo = (v) => {
+      v.pause();
+      v.classList.remove('playing');
+      resetTimer = setTimeout(() => { v.currentTime = 0; }, 240);
     };
-  });
-}
-
-function runIntro() {
-  const intro = document.querySelector(".intro");
-  if (!intro) return;
-  if (reducedMotion) {
-    intro.remove();
-    return;
+    video.addEventListener('playing', () => video.classList.add('playing'));
+    card.addEventListener('pointerenter', start);
+    card.addEventListener('focusin', start);
+    card.addEventListener('pointerleave', () => { stopVideo(video); if (active === video) active = null; });
+    card.addEventListener('focusout', (e) => {
+      if (card.contains(e.relatedTarget)) return;
+      stopVideo(video);
+      if (active === video) active = null;
+    });
   }
-
-  const word = intro.querySelector(".intro-word");
-  window.setTimeout(() => {
-    if (word) word.textContent = "Engineer";
-  }, 1000);
-  window.setTimeout(() => {
-    intro.classList.add("is-gone");
-  }, 2000);
-  window.setTimeout(() => {
-    intro.remove();
-  }, 2450);
 }
 
-function runReveal() {
-  const nodes = Array.from(document.querySelectorAll(".reveal"));
-  if (!nodes.length) return;
-  if (reducedMotion || !("IntersectionObserver" in window)) {
-    nodes.forEach((node) => node.classList.add("is-in"));
-    return;
+/* Orbit-ring light (section 6.4, Appendix A). */
+const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS = `precision highp float;
+uniform vec2 R;uniform float T;uniform float PH;uniform float G;
+const vec3 BASE=vec3(0.0275,0.0431,0.0667);
+const vec3 FLARE=vec3(1.0,0.416,0.169);
+const vec3 FLAREW=vec3(1.0,0.70,0.48);
+const vec3 ICE=vec3(0.851,0.910,0.969);
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;
+  vec2 ctr=PH>0.5?vec2(0.62,0.66):vec2(0.64,0.50);
+  vec2 p=(gl_FragCoord.xy-R*ctr)/R.y;
+  float t=T;
+  float tilt=PH>0.5?-0.50:-0.34;float ca=cos(tilt),sa=sin(tilt);
+  vec2 q=vec2(p.x*ca-p.y*sa,p.x*sa+p.y*ca);q.y*=2.05;
+  float r=length(q);float ang=atan(q.y,q.x);
+  vec3 col=BASE;
+  col+=exp(-r*2.6)*0.05*mix(ICE*0.55,FLARE,smoothstep(-0.3,0.4,q.x));
+  float hot=0.;
+  for(int i=0;i<36;i++){
+    float f=float(i)/35.0;
+    float rad=0.12+pow(f,1.2)*0.50;
+    float w=0.016*sin(ang*2.0+f*4.6+t*0.11)+0.007*cos(ang*3.0-f*3.1-t*0.07);
+    float d=abs(r-(rad+w));
+    float line=exp(-d*(PH>0.5?330.0:430.0))+exp(-d*80.0)*0.04;
+    float ph=0.5+0.5*cos(ang-0.8+f*1.2-t*0.0873);
+    float arc=0.16+0.84*pow(ph,6.0);
+    float fade=smoothstep(0.0,0.12,f)*smoothstep(1.0,0.8,f);
+    vec3 tint=mix(ICE*0.95,FLARE,smoothstep(0.35,0.80,ph));
+    col+=line*arc*fade*tint*0.9;
+    hot+=line*pow(ph,10.0)*fade;
   }
+  col+=hot*FLAREW*0.35;
+  col+=exp(-abs(r-0.215)*24.0)*pow(0.5+0.5*cos(ang-0.8-t*0.0873),4.0)*FLARE*0.16;
+  float m=smoothstep(0.0,0.34,uv.x)*smoothstep(1.0,0.86,uv.x);
+  m*=smoothstep(0.0,0.2,uv.y)*smoothstep(1.0,0.78,uv.y);
+  col=mix(BASE,col,m);
+  float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+  col+=(g-0.5)*0.014*G;
+  gl_FragColor=vec4(col,1.);
+}`;
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-in");
-        observer.unobserve(entry.target);
-      });
-    },
-    { threshold: 0.14, rootMargin: "0px 0px -8% 0px" }
-  );
-  nodes.forEach((node) => observer.observe(node));
+function setupOrbit() {
+  const canvas = document.getElementById('orbit');
+  if (!canvas) return;
+  const hero = document.querySelector('.hero');
+  let gl = null, prog = null, U = null;
+  let raf = 0, t = 20, last = 0, visible = true, dead = false, shown = false;
+  let dpr = 1, frames = [];
+
+  const toStill = () => {
+    dead = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    canvas.remove();
+  };
+
+  const build = () => {
+    gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!gl) return false;
+    const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    if (!hp || hp.precision === 0) return false;
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    };
+    const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
+    if (!v || !f) return false;
+    prog = gl.createProgram();
+    gl.attachShader(prog, v);
+    gl.attachShader(prog, f);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    U = { R: gl.getUniformLocation(prog, 'R'), T: gl.getUniformLocation(prog, 'T'), PH: gl.getUniformLocation(prog, 'PH'), G: gl.getUniformLocation(prog, 'G') };
+    gl.uniform1f(U.G, 1);
+    return true;
+  };
+
+  const capDpr = () => Math.min(window.devicePixelRatio || 1, phoneMQ.matches ? 1.25 : 1.5);
+  const size = () => {
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(U.R, w, h);
+    gl.uniform1f(U.PH, phoneMQ.matches ? 1 : 0);
+  };
+  const draw = () => {
+    gl.uniform1f(U.T, t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!shown) { shown = true; canvas.classList.add('on'); }
+  };
+
+  const frame = (now) => {
+    raf = 0;
+    if (dead || !visible || document.hidden) return;
+    if (last) {
+      const dt = (now - last) / 1000;
+      t += Math.min(dt, 0.1);
+      frames.push(now - last);
+      if (frames.length >= 90) {
+        const sorted = frames.slice().sort((a, b) => a - b);
+        frames = [];
+        if (sorted[45] > 20) {
+          if (dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); size(); }
+          else { toStill(); return; }
+        }
+      }
+    }
+    last = now;
+    draw();
+    raf = requestAnimationFrame(frame);
+  };
+  const start = () => {
+    if (dead || reduced || raf || !visible || document.hidden) return;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
+
+  if (!build()) { toStill(); return; }
+  dpr = capDpr();
+  size();
+  draw();
+  if (reduced) return;
+
+  let rt = 0;
+  new ResizeObserver(() => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (dead) return; dpr = Math.min(dpr, capDpr()); size(); if (!raf) draw(); }, 120);
+  }).observe(canvas);
+  new IntersectionObserver((es) => {
+    visible = es[es.length - 1].isIntersecting;
+    if (visible) start(); else stop();
+  }, { threshold: 0 }).observe(hero);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); canvas.classList.remove('on'); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (dead) return;
+    if (!build()) { toStill(); return; }
+    size();
+    draw();
+    start();
+  }, { once: true });
+  start();
 }
 
-start();
-runIntro();
-runReveal();
+setupReveal();
+setupRuler();
+setupNav();
+setupCards();
+try { setupOrbit(); } catch { const c = document.getElementById('orbit'); if (c) c.remove(); }
